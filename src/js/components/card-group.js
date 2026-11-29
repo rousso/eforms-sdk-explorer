@@ -16,6 +16,12 @@ export class CardGroup extends BootstrapWebComponent {
     selectedPropertyFilterValue = '(all)';
 
     /**
+     * @type {boolean} Whether the compact view is on (unchanged properties hidden). Kept here rather than read from
+     *       the switch, so that a new render, which recreates the switch from the template, shows it as it was.
+     */
+    #compactView = false;
+
+    /**
      * Array containing the names of all attributes for which the element needs change notifications.
      * 
      * @type {string[]}
@@ -59,6 +65,20 @@ export class CardGroup extends BootstrapWebComponent {
         // If the element is already connected to the DOM, then re-render it.
         if (this.isConnected) {
             this.render();
+        }
+    }
+
+    /**
+     * Shows or hides the unchanged properties of the cards, and the warning that they are hidden, as the compact view
+     * is on or off.
+     */
+    #applyCompactView() {
+        if (this.#compactView) {
+            this.style.setProperty('--compact-view-warning-display', 'block');
+            this.style.setProperty('--compact-view-unchanged-display', 'none');
+        } else {
+            this.style.setProperty('--compact-view-warning-display', 'none');
+            this.style.removeProperty('--compact-view-unchanged-display');
         }
     }
 
@@ -113,16 +133,17 @@ export class CardGroup extends BootstrapWebComponent {
     render() {
         super.render();
 
+        // The template comes with the compact view switch off: show the compact view as it was before this render
+        // (a render follows a change of attribute, such as the Validation tab's change of source).
+        const compactViewSwitch = this.shadowRoot.querySelector('#compactViewSwitch');
+        compactViewSwitch.checked = this.#compactView;
+        this.#applyCompactView();
+
         // Listen for changes in the compact view switch
-        this.shadowRoot.querySelector('#compactViewSwitch').addEventListener('change', function (event) {
-            if (event.target.checked) {
-                this.style.setProperty('--compact-view-warning-display', 'block');
-                this.style.setProperty('--compact-view-unchanged-display', 'none');
-            } else {
-                this.style.setProperty('--compact-view-warning-display', 'none');
-                this.style.removeProperty('--compact-view-unchanged-display');
-            }
-        }.bind(this));
+        compactViewSwitch.addEventListener('change', event => {
+            this.#compactView = event.target.checked;
+            this.#applyCompactView();
+        });
 
         this.$statusFilter().on('change', (event) => {
             const status = event.target.value;
